@@ -55,7 +55,6 @@ class MainActivity : AppCompatActivity() {
 
     private var currentFloorId: Int = 0
     private var floorPointsJob: Job? = null
-    private var currentFloorPointsCount: Int = 0
 
     // Custom κάτοψη ανά όροφο (αν ο χρήστης έχει επιλέξει εικόνα από τη συλλογή της συσκευής)
     private val customFloorBitmaps = mutableMapOf<Int, Bitmap>()
@@ -337,7 +336,6 @@ class MainActivity : AppCompatActivity() {
         floorPointsJob?.cancel()
         floorPointsJob = lifecycleScope.launch {
             database.signalPointDao().getPointsForFloor(floorId).collectLatest { points ->
-                currentFloorPointsCount = points.size
                 heatmapView.setPoints(points)
                 tvFloorPointsCount.text =
                     "Σημεία ορόφου: ${points.size} • Tap στην κάτοψη για καταγραφή"

@@ -1,7 +1,32 @@
+# macOS
 .DS_Store
-_tmp_sdk/
-*.iml
-.gradle/
-**/build/
-local.properties
+._*
+
+# IDE / Editors
 .idea/
+*.iml
+*.code-workspace
+.vscode/
+
+# Gradle & Android build outputs
+.gradle/
+**/.gradle/
+**/build/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Local SDK / signing config
+local.properties
+_tmp_sdk/
+*.jks
+*.keystore
+
+# Compiled Android binaries
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class

@@ -22,7 +22,7 @@ Built as a 7th-semester university project (Mobile and Satellite Communications,
 ## Tech stack
 
 - Kotlin, Android SDK 34 (min SDK 26), Java 17
-- AndroidX, Material Components, ConstraintLayout
+- AndroidX, Material Components
 - Room (local database), Kotlin Coroutines
 - `TelephonyManager` for live cellular signal readings
 
@@ -32,6 +32,8 @@ The app asks for location (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`) an
 
 ## Build and run
 
+### Local (Android Studio)
+
 1. Open `IndoorSignalMap/` in Android Studio.
 2. Let Gradle sync, then run on a physical Android device or an emulator.
 3. Grant location and phone permissions when asked.
@@ -39,9 +41,26 @@ The app asks for location (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`) an
 
 A physical device with a SIM gives live readings. On an emulator, or without a SIM, use the simulated dBm slider.
 
+### On-demand APK build (GitHub Actions)
+
+You can build an installable APK on demand via `.github/workflows/build-apk.yml`:
+
+- **GitHub UI:** Go to **Actions → Build Android APK → Run workflow**, choose `debug`, `release`, or `both`, and optionally toggle **Publish GitHub Release**.
+- **GitHub CLI:**
+  ```bash
+  gh workflow run build-apk.yml -f build_type=debug
+  # Or also create a GitHub Release with the APK attached:
+  gh workflow run build-apk.yml -f build_type=debug -f create_release=true
+  ```
+
 ## Project structure
 
 ```
+.github/workflows/
+  build-apk.yml                  # On-demand Android APK build workflow
+docs/
+  ΑΝΑΦΟΡΑ_ΕΡΓΑΣΙΑΣ.docx          # Greek-language project report
+  project 1 - indoor mobile signal map.docx  # Assignment specification
 IndoorSignalMap/                 # Android Studio project
   app/src/main/java/gr/uni/kinites/indoorsignalmap/
     MainActivity.kt              # Main screen: signal banner, floors, heatmap
@@ -49,5 +68,3 @@ IndoorSignalMap/                 # Android Studio project
     ui/                          # Heatmap floor-plan view
     util/                        # Signal reader, colour mapping, export, floor plans
 ```
-
-The Greek-language project report (`ΑΝΑΦΟΡΑ_ΕΡΓΑΣΙΑΣ.docx`) is also in the repo.
