@@ -12,7 +12,7 @@
     <string name="signal_net_fallback">4G/5G (Fallback)</string>
 
     <string name="zoom_badge_format">Zoom %1$.1fx</string>
-    <string name="floor_points_count_format">Σημεία ορόφου: %1$d • Tap στην κάτοψη για καταγραφή</string>
+    <string name="floor_points_count_format">Σημεία: %1$d • Tap προσθήκη/προβολή • Long-press μέσος όρος</string>
     <string name="sim_dbm_format">%1$d dBm</string>
 
     <string name="btn_floor_plan">Κάτοψη</string>
@@ -56,6 +56,20 @@
     <string name="dialog_export_internal_label">• Εσωτερική μνήμη εφαρμογής:</string>
     <string name="dialog_export_downloads_label">• Δημόσιος φάκελος συσκευής:</string>
     <string name="dialog_ok">OK</string>
+
+    <string name="dialog_point_title">Μέτρηση #%1$d</string>
+    <string name="dialog_point_details">Σήμα: %1$d dBm (%2$s)\nΔίκτυο: %3$s\nΘέση: X %4$d%%, Y %5$d%%\nΏρα: %6$s</string>
+    <string name="dialog_point_delete">Διαγραφή</string>
+    <string name="dialog_point_remeasure">Επαναμέτρηση</string>
+    <string name="dialog_point_close">Κλείσιμο</string>
+    <string name="toast_point_deleted">Η μέτρηση διαγράφηκε.</string>
+    <string name="toast_point_updated">Ενημερώθηκε η μέτρηση: %1$d dBm</string>
+
+    <string name="dialog_sampling_title">Μέσος Όρος Δειγμάτων (3s)</string>
+    <string name="dialog_sampling_progress">Λήψη δείγματος %1$d/%2$d…\nΤελευταία τιμή: %3$d dBm (%4$s)</string>
+    <string name="dialog_sampling_starting">Έναρξη πολλαπλής δειγματοληψίας…</string>
+    <string name="toast_sampling_complete">Μέσος όρος %1$d δειγμάτων: %2$d dBm (min %3$d, max %4$d)</string>
+    <string name="toast_sampling_cancelled">Η δειγματοληψία ακυρώθηκε.</string>
 
     <string name="placeholder_signal_dbm">Ισχύς Σήματος: -- dBm</string>
     <string name="placeholder_signal_quality">Ποιότητα: --</string>

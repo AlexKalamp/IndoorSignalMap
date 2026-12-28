@@ -102,6 +102,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deletePoint(pointId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.deletePointById(pointId)
+        }
+    }
+
+    fun updatePointReading(pointId: Long, dbm: Int, networkType: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.updatePointReading(
+                pointId = pointId,
+                dbm = dbm,
+                networkType = networkType,
+                timestamp = System.currentTimeMillis()
+            )
+        }
+    }
+
     fun clearCurrentFloor() {
         val floorId = _currentFloorId.value
         viewModelScope.launch(Dispatchers.IO) {

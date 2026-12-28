@@ -21,6 +21,12 @@ interface SignalPointDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPoints(points: List<SignalPointEntity>)
 
+    @Query("DELETE FROM signal_points WHERE id = :pointId")
+    suspend fun deletePointById(pointId: Long)
+
+    @Query("UPDATE signal_points SET dbm = :dbm, networkType = :networkType, timestamp = :timestamp WHERE id = :pointId")
+    suspend fun updatePointReading(pointId: Long, dbm: Int, networkType: String, timestamp: Long)
+
     @Query("DELETE FROM signal_points WHERE id = (SELECT id FROM signal_points WHERE floorId = :floorId ORDER BY timestamp DESC, id DESC LIMIT 1)")
     suspend fun deleteLastPointForFloor(floorId: Int)
 

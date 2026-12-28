@@ -12,17 +12,19 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.GestureDetector
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Interactive floor-plan canvas view with pinch-to-zoom, panning, and an offscreen-cached
- * signal heatmap / marker overlay so pan and zoom run with zero per-frame allocations.
+ * Interactive floor-plan canvas view with pinch-to-zoom, panning, tap-to-record / tap-to-inspect
+ * markers, long-press averaged-sampling target reticle, and an offscreen-cached signal overlay.
  */
 class HeatmapFloorPlanView @JvmOverloads constructor(
     context: Context,
@@ -36,6 +38,18 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
     private var overlayDirty: Boolean = true
 
     private var signalPoints: List<SignalPointEntity> = emptyList()
+
+    var selectedPointId: Long? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                overlayDirty = true
+                invalidate()
+            }
+        }
+
+    private var samplingNormX: Float? = null
+    private var samplingNormY: Float? = null
 
     /**
      * When true, draws translucent radial-gradient heatmap circles beneath markers.
@@ -65,6 +79,8 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         }
 
     var onFloorTapListener: ((normalizedX: Float, normalizedY: Float) -> Unit)? = null
+    var onPointSelectedListener: ((point: SignalPointEntity) -> Unit)? = null
+    var onFloorLongPressListener: ((normalizedX: Float, normalizedY: Float) -> Unit)? = null
     var onZoomChangedListener: ((scaleFactor: Float) -> Unit)? = null
 
     private val transformMatrix = Matrix()
@@ -89,6 +105,20 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         color = Color.WHITE
         strokeWidth = 3f
+    }
+    private val selectedRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#2563EB")
+        strokeWidth = 5f
+    }
+    private val samplingReticlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#2563EB")
+        strokeWidth = 4f
+    }
+    private val samplingFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.argb(65, 37, 99, 235)
     }
     private val labelBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -135,6 +165,12 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
                 return true
             }
 
+            override fun onLongPress(e: MotionEvent) {
+                if (!scaleGestureDetector.isInProgress) {
+                    handleLongPressAtScreenPoint(e.x, e.y)
+                }
+            }
+
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 val currentScale = getCurrentScale()
                 val currentZoom = currentScale / baseScale
@@ -179,7 +215,16 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
 
     fun setPoints(points: List<SignalPointEntity>) {
         signalPoints = points
+        if (selectedPointId != null && points.none { it.id == selectedPointId }) {
+            selectedPointId = null
+        }
         overlayDirty = true
+        invalidate()
+    }
+
+    fun setSamplingTarget(normX: Float?, normY: Float?) {
+        samplingNormX = normX
+        samplingNormY = normY
         invalidate()
     }
 
@@ -218,6 +263,11 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         return Canvas(created).also { overlayCanvas = it }
     }
 
+    private fun computeScaleRatio(bmp: Bitmap): Float {
+        val minDim = min(bmp.width, bmp.height).toFloat()
+        return (minDim / REFERENCE_MIN_DIM).coerceIn(0.4f, 4.0f)
+    }
+
     private fun rebuildOverlayBitmap(bmp: Bitmap) {
         val canvas = ensureOverlayBitmap(bmp.width, bmp.height)
         overlayBitmap?.eraseColor(Color.TRANSPARENT)
@@ -225,11 +275,12 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         val bmpW = bmp.width.toFloat()
         val bmpH = bmp.height.toFloat()
         val minDim = min(bmpW, bmpH)
-        val scaleRatio = (minDim / REFERENCE_MIN_DIM).coerceIn(0.4f, 4.0f)
+        val scaleRatio = computeScaleRatio(bmp)
 
         val radius = (minDim * heatmapRadiusFactor).coerceIn(minDim * MIN_RADIUS_FACTOR, minDim * MAX_RADIUS_FACTOR)
         val markerRadius = (if (useRadialHeatmap) 11f else 22f) * scaleRatio
         centerStrokePaint.strokeWidth = 3f * scaleRatio
+        selectedRingPaint.strokeWidth = 5f * scaleRatio
         labelTextPaint.textSize = 20f * scaleRatio
         borderPaint.strokeWidth = 3f * scaleRatio
 
@@ -273,10 +324,14 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
             gradientPaint.shader = null
         }
 
-        // Pass 2: Draw markers and dBm value badges.
+        // Pass 2: Draw markers, selection halo, and dBm value badges.
         for (pt in signalPoints) {
             val cx = pt.normalizedX * bmpW
             val cy = pt.normalizedY * bmpH
+
+            if (pt.id == selectedPointId) {
+                canvas.drawCircle(cx, cy, markerRadius + 10f * scaleRatio, selectedRingPaint)
+            }
 
             centerDotPaint.color = SignalColorMapper.getInterpolatedColor(pt.dbm, 240)
             canvas.drawCircle(cx, cy, markerRadius, centerDotPaint)
@@ -339,6 +394,23 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         overlayBitmap?.takeIf { !it.isRecycled }?.let { overlay ->
             canvas.drawBitmap(overlay, 0f, 0f, bitmapPaint)
         }
+
+        // Draw active long-press averaged sampling reticle if in progress.
+        val sNx = samplingNormX
+        val sNy = samplingNormY
+        if (sNx != null && sNy != null) {
+            val scaleRatio = computeScaleRatio(bmp)
+            val cx = sNx * bmp.width.toFloat()
+            val cy = sNy * bmp.height.toFloat()
+            val outerR = 30f * scaleRatio
+            val crossHalf = 40f * scaleRatio
+            samplingReticlePaint.strokeWidth = 4f * scaleRatio
+            canvas.drawCircle(cx, cy, outerR, samplingFillPaint)
+            canvas.drawCircle(cx, cy, outerR, samplingReticlePaint)
+            canvas.drawLine(cx - crossHalf, cy, cx + crossHalf, cy, samplingReticlePaint)
+            canvas.drawLine(cx, cy - crossHalf, cx, cy + crossHalf, samplingReticlePaint)
+        }
+
         canvas.drawRect(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(), borderPaint)
 
         canvas.restore()
@@ -354,21 +426,75 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         return handled || super.onTouchEvent(event)
     }
 
-    private fun handleTapAtScreenPoint(screenX: Float, screenY: Float) {
-        val bmp = floorBitmap ?: return
-        if (!transformMatrix.invert(inverseMatrix)) return
-
+    private fun mapScreenToBitmap(screenX: Float, screenY: Float): Boolean {
+        if (!transformMatrix.invert(inverseMatrix)) return false
         tapPointBuffer[0] = screenX
         tapPointBuffer[1] = screenY
         inverseMatrix.mapPoints(tapPointBuffer)
+        return true
+    }
+
+    private fun findHitPoint(bmp: Bitmap, bitmapX: Float, bitmapY: Float): SignalPointEntity? {
+        if (signalPoints.isEmpty()) return null
+        val currentScale = getCurrentScale().coerceAtLeast(0.01f)
+        val screenHitRadiusPx = HIT_TARGET_DP * resources.displayMetrics.density
+        val markerRadiusBmp = (if (useRadialHeatmap) 11f else 22f) * computeScaleRatio(bmp)
+        val hitRadiusBmp = max(screenHitRadiusPx / currentScale, markerRadiusBmp * 1.4f)
+
+        val bmpW = bmp.width.toFloat()
+        val bmpH = bmp.height.toFloat()
+
+        var closest: SignalPointEntity? = null
+        var closestDist = Float.MAX_VALUE
+        // Iterate in reverse so topmost drawn markers win ties.
+        for (i in signalPoints.lastIndex downTo 0) {
+            val pt = signalPoints[i]
+            val dist = hypot(pt.normalizedX * bmpW - bitmapX, pt.normalizedY * bmpH - bitmapY)
+            if (dist <= hitRadiusBmp && dist < closestDist) {
+                closestDist = dist
+                closest = pt
+            }
+        }
+        return closest
+    }
+
+    private fun handleTapAtScreenPoint(screenX: Float, screenY: Float) {
+        val bmp = floorBitmap ?: return
+        if (!mapScreenToBitmap(screenX, screenY)) return
+
+        val bitmapX = tapPointBuffer[0]
+        val bitmapY = tapPointBuffer[1]
+
+        // 1. Check if the user tapped an existing marker to inspect/edit/delete it.
+        val hitPoint = findHitPoint(bmp, bitmapX, bitmapY)
+        if (hitPoint != null && onPointSelectedListener != null) {
+            selectedPointId = hitPoint.id
+            onPointSelectedListener?.invoke(hitPoint)
+            return
+        }
+
+        // 2. Otherwise record a new measurement inside the floor-plan bounds.
+        if (bitmapX in 0f..bmp.width.toFloat() && bitmapY in 0f..bmp.height.toFloat()) {
+            selectedPointId = null
+            val normX = (bitmapX / bmp.width.toFloat()).coerceIn(0f, 1f)
+            val normY = (bitmapY / bmp.height.toFloat()).coerceIn(0f, 1f)
+            onFloorTapListener?.invoke(normX, normY)
+        }
+    }
+
+    private fun handleLongPressAtScreenPoint(screenX: Float, screenY: Float) {
+        val bmp = floorBitmap ?: return
+        if (!mapScreenToBitmap(screenX, screenY)) return
 
         val bitmapX = tapPointBuffer[0]
         val bitmapY = tapPointBuffer[1]
 
         if (bitmapX in 0f..bmp.width.toFloat() && bitmapY in 0f..bmp.height.toFloat()) {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            selectedPointId = null
             val normX = (bitmapX / bmp.width.toFloat()).coerceIn(0f, 1f)
             val normY = (bitmapY / bmp.height.toFloat()).coerceIn(0f, 1f)
-            onFloorTapListener?.invoke(normX, normY)
+            onFloorLongPressListener?.invoke(normX, normY)
         }
     }
 
@@ -403,6 +529,7 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
 
     companion object {
         private const val REFERENCE_MIN_DIM = 900f
+        private const val HIT_TARGET_DP = 28f
         const val DEFAULT_RADIUS_FACTOR = 0.105f
         const val MIN_RADIUS_FACTOR = 0.03f
         const val MAX_RADIUS_FACTOR = 0.30f

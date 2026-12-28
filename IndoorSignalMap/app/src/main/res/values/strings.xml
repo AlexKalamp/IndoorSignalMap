@@ -12,7 +12,7 @@
     <string name="signal_net_fallback">4G/5G (Fallback)</string>
 
     <string name="zoom_badge_format">Zoom %1$.1fx</string>
-    <string name="floor_points_count_format">Floor points: %1$d • Tap floor plan to record</string>
+    <string name="floor_points_count_format">Points: %1$d • Tap to add / inspect • Long-press to avg</string>
     <string name="sim_dbm_format">%1$d dBm</string>
 
     <string name="btn_floor_plan">Floor Plan</string>
@@ -56,6 +56,20 @@
     <string name="dialog_export_internal_label">• App internal storage:</string>
     <string name="dialog_export_downloads_label">• Device public Downloads:</string>
     <string name="dialog_ok">OK</string>
+
+    <string name="dialog_point_title">Measurement #%1$d</string>
+    <string name="dialog_point_details">Signal: %1$d dBm (%2$s)\nNetwork: %3$s\nPosition: X %4$d%%, Y %5$d%%\nRecorded: %6$s</string>
+    <string name="dialog_point_delete">Delete</string>
+    <string name="dialog_point_remeasure">Re-Measure</string>
+    <string name="dialog_point_close">Close</string>
+    <string name="toast_point_deleted">Measurement deleted.</string>
+    <string name="toast_point_updated">Updated measurement: %1$d dBm</string>
+
+    <string name="dialog_sampling_title">Averaged Sampling (3s)</string>
+    <string name="dialog_sampling_progress">Collecting sample %1$d/%2$d…\nLatest reading: %3$d dBm (%4$s)</string>
+    <string name="dialog_sampling_starting">Starting multi-sample measurement…</string>
+    <string name="toast_sampling_complete">Averaged %1$d samples: %2$d dBm (min %3$d, max %4$d)</string>
+    <string name="toast_sampling_cancelled">Averaged sampling cancelled.</string>
 
     <string name="placeholder_signal_dbm">Signal Strength: -- dBm</string>
     <string name="placeholder_signal_quality">Quality: --</string>

@@ -16,17 +16,33 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
 import gr.uni.kinites.indoorsignalmap.databinding.ActivityMainBinding
+import gr.uni.kinites.indoorsignalmap.util.SignalAverager
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
 import gr.uni.kinites.indoorsignalmap.util.SignalReading
 import gr.uni.kinites.indoorsignalmap.util.SignalStrengthReader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
     private lateinit var signalReader: SignalStrengthReader
+
+    private var averagedSamplingJob: Job? = null
+    private var samplingDialog: AlertDialog? = null
+
+    private val pointTimeFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
 
     private val indicatorDrawable = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
@@ -105,6 +121,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        cancelAveragedSampling(showToast = false)
         signalReader.stopListening()
     }
 
@@ -207,6 +224,14 @@ class MainActivity : AppCompatActivity() {
             recordMeasurementAt(normX, normY)
         }
 
+        binding.heatmapView.onPointSelectedListener = { point ->
+            showPointInspectionDialog(point)
+        }
+
+        binding.heatmapView.onFloorLongPressListener = { normX, normY ->
+            startAveragedSamplingAt(normX, normY)
+        }
+
         binding.heatmapView.onZoomChangedListener = { zoom ->
             binding.tvZoomBadge.text = getString(R.string.zoom_badge_format, zoom)
         }
@@ -263,6 +288,140 @@ class MainActivity : AppCompatActivity() {
             val reading = resolveActiveSignalReading(requestFreshHardware = true)
             updateSignalBannerUI(reading)
             viewModel.recordMeasurement(normX, normY, reading.dbm, reading.networkType)
+        }
+    }
+
+    private fun showPointInspectionDialog(point: SignalPointEntity) {
+        val quality = SignalColorMapper.getQualityLabel(point.dbm)
+        val xPct = (point.normalizedX * 100f).roundToInt()
+        val yPct = (point.normalizedY * 100f).roundToInt()
+        val formattedTime = pointTimeFormatter
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.ofEpochMilli(point.timestamp))
+
+        val details = getString(
+            R.string.dialog_point_details,
+            point.dbm,
+            quality,
+            point.networkType,
+            xPct,
+            yPct,
+            formattedTime
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_point_title, point.id))
+            .setMessage(details)
+            .setPositiveButton(R.string.dialog_point_remeasure) { _, _ ->
+                lifecycleScope.launch {
+                    val reading = resolveActiveSignalReading(requestFreshHardware = true)
+                    updateSignalBannerUI(reading)
+                    viewModel.updatePointReading(point.id, reading.dbm, reading.networkType)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_point_updated, reading.dbm),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .setNegativeButton(R.string.dialog_point_delete) { _, _ ->
+                viewModel.deletePoint(point.id)
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_point_deleted),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNeutralButton(R.string.dialog_point_close, null)
+            .setOnDismissListener {
+                binding.heatmapView.selectedPointId = null
+            }
+            .show()
+    }
+
+    private fun startAveragedSamplingAt(normX: Float, normY: Float) {
+        cancelAveragedSampling(showToast = false)
+        binding.heatmapView.setSamplingTarget(normX, normY)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_sampling_title)
+            .setMessage(R.string.dialog_sampling_starting)
+            .setCancelable(false)
+            .setNegativeButton(R.string.dialog_cancel) { _, _ ->
+                cancelAveragedSampling(showToast = true)
+            }
+            .create()
+        samplingDialog = dialog
+        dialog.show()
+
+        averagedSamplingJob = lifecycleScope.launch {
+            try {
+                val samples = mutableListOf<SignalReading>()
+                for (i in 1..AVERAGE_SAMPLE_COUNT) {
+                    val reading = resolveActiveSignalReading(requestFreshHardware = true)
+                    samples.add(reading)
+                    updateSignalBannerUI(reading)
+                    dialog.setMessage(
+                        getString(
+                            R.string.dialog_sampling_progress,
+                            i,
+                            AVERAGE_SAMPLE_COUNT,
+                            reading.dbm,
+                            reading.networkType
+                        )
+                    )
+                    if (i < AVERAGE_SAMPLE_COUNT) {
+                        delay(AVERAGE_SAMPLE_INTERVAL_MS)
+                    }
+                }
+
+                val summary = SignalAverager.aggregate(samples)
+                if (summary != null) {
+                    updateSignalBannerUI(
+                        SignalReading(
+                            dbm = summary.averageDbm,
+                            networkType = summary.networkType,
+                            isLiveHardwareReading = summary.isLiveHardwareReading
+                        )
+                    )
+                    viewModel.recordMeasurement(
+                        normX = normX,
+                        normY = normY,
+                        dbm = summary.averageDbm,
+                        networkType = summary.networkType
+                    )
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(
+                            R.string.toast_sampling_complete,
+                            summary.sampleCount,
+                            summary.averageDbm,
+                            summary.minDbm,
+                            summary.maxDbm
+                        ),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (_: CancellationException) {
+                // Cancelled cleanly by user or lifecycle pause.
+            } finally {
+                binding.heatmapView.setSamplingTarget(null, null)
+                samplingDialog?.dismiss()
+                samplingDialog = null
+                averagedSamplingJob = null
+            }
+        }
+    }
+
+    private fun cancelAveragedSampling(showToast: Boolean) {
+        val wasActive = averagedSamplingJob?.isActive == true
+        averagedSamplingJob?.cancel()
+        averagedSamplingJob = null
+        samplingDialog?.dismiss()
+        samplingDialog = null
+        binding.heatmapView.setSamplingTarget(null, null)
+        if (showToast && wasActive) {
+            Toast.makeText(this, getString(R.string.toast_sampling_cancelled), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -399,5 +558,10 @@ class MainActivity : AppCompatActivity() {
                 Manifest.permission.READ_PHONE_STATE
             )
         )
+    }
+
+    companion object {
+        private const val AVERAGE_SAMPLE_COUNT = 6
+        private const val AVERAGE_SAMPLE_INTERVAL_MS = 500L
     }
 }
