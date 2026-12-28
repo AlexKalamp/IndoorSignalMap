@@ -1,16 +1,18 @@
 package gr.uni.kinites.indoorsignalmap.util
 
-import android.graphics.Color
+import java.util.Locale
 
 /**
- * Χρωματική κλίμακα και Γραμμική Παρεμβολή (Linear Interpolation) βάσει των προδιαγραφών:
+ * Signal-strength color scale and linear interpolation aligned with the specification zones:
  *
- *  -60 dBm έως -40 dBm  -> Εξαιρετικό (Excellent)   -> Πράσινο    #00FF00
- *  -80 dBm έως -61 dBm  -> Πολύ Καλό (Good)         -> Λαχανί     #99FF00
- *  -90 dBm έως -81 dBm  -> Μέτριο (Fair)            -> Κίτρινο    #FFFF00
- * -100 dBm έως -91 dBm  -> Κακό (Poor)              -> Πορτοκαλί  #FF9900
- * -115 dBm έως -101 dBm -> Πολύ Κακό / Οριακό       -> Κόκκινο    #FF0000
- * < -115 dBm            -> Καμία Σύνδεση (No Signal)-> Γκρι       #444444
+ *  >= -60 dBm           -> Excellent           -> Green  #00FF00
+ *  -80 dBm .. -61 dBm   -> Good                -> Lime   #99FF00
+ *  -90 dBm .. -81 dBm   -> Fair                -> Yellow #FFFF00
+ * -100 dBm .. -91 dBm   -> Poor                -> Orange #FF9900
+ * -115 dBm .. -101 dBm  -> Very Poor / Marginal-> Red    #FF0000
+ * < -115 dBm            -> No Signal           -> Gray   #444444
+ *
+ * Uses pure ARGB bit operations so it has zero Android runtime dependency and is JVM unit-testable.
  */
 object SignalColorMapper {
 
@@ -22,13 +24,10 @@ object SignalColorMapper {
     const val COLOR_NO_SIGNAL = 0xFF444444.toInt() // #444444
 
     /**
-     * Default alpha value (~55% = 140 / 255) as recommended in the specification.
+     * Default alpha value (~55% = 140 / 255).
      */
     const val DEFAULT_HEATMAP_ALPHA = 140
 
-    /**
-     * Επιστρέφει την ποιοτική περιγραφή του σήματος βάσει του πίνακα προδιαγραφών.
-     */
     fun getQualityLabel(dbm: Int): String {
         return when {
             dbm >= -60 -> "Εξαιρετικό (Excellent)"
@@ -40,9 +39,6 @@ object SignalColorMapper {
         }
     }
 
-    /**
-     * Επιστρέφει το διακριτό χρώμα (χωρίς παρεμβολή) βάσει του πίνακα.
-     */
     fun getDiscreteColor(dbm: Int, alpha: Int = 255): Int {
         val base = when {
             dbm >= -60 -> COLOR_EXCELLENT
@@ -52,66 +48,76 @@ object SignalColorMapper {
             dbm in -115..-101 -> COLOR_VERY_POOR
             else -> COLOR_NO_SIGNAL
         }
-        return Color.argb(alpha.coerceIn(0, 255), Color.red(base), Color.green(base), Color.blue(base))
+        return applyAlpha(base, alpha.coerceIn(0, 255))
     }
 
     /**
-     * Επιστρέφει το χρώμα με Γραμμική Παρεμβολή (Linear Interpolation) ανάμεσα στις ζώνες dBm,
-     * ώστε οι μεταβάσεις στον θερμικό χάρτη να είναι απόλυτα ομαλές.
+     * Smoothly interpolates between zone midpoints so each zone's core matches its discrete color:
+     *   >= -60  : #00FF00 (Green)
+     *   -70     : #99FF00 (Lime)
+     *   -85     : #FFFF00 (Yellow)
+     *   -95     : #FF9900 (Orange)
+     *   -105..-115 : #FF0000 (Red)
+     *   <= -120 : #444444 (Gray)
      */
     fun getInterpolatedColor(dbm: Int, alpha: Int = DEFAULT_HEATMAP_ALPHA): Int {
         val clampedAlpha = alpha.coerceIn(0, 255)
 
-        if (dbm < -115) {
-            // < -115 dBm: Ομαλή μετάβαση από Κόκκινο (#FF0000) σε Γκρι (#444444) έως τα -120 dBm
-            val t = ((-115f - dbm.coerceAtLeast(-120)) / 5f).coerceIn(0f, 1f)
-            return lerpColor(COLOR_VERY_POOR, COLOR_NO_SIGNAL, t, clampedAlpha)
-        }
-
-        // Κόμβοι παρεμβολής (Anchor points) βάσει του πίνακα προδιαγραφών:
-        // >= -50 dBm : Καθαρό Πράσινο (#00FF00)
-        //    -60 dBm : Πράσινο (#00FF00)
-        //    -70 dBm : Λαχανί (#99FF00)
-        //    -85 dBm : Κίτρινο (#FFFF00)
-        //    -95 dBm : Πορτοκαλί (#FF9900)
-        //   -108 dBm : Κόκκινο (#FF0000)
-        //   -115 dBm : Κόκκινο (#FF0000)
         return when {
             dbm >= -60 -> applyAlpha(COLOR_EXCELLENT, clampedAlpha)
             dbm >= -70 -> {
-                val t = (-60f - dbm) / 10f // -60 -> 0.0, -70 -> 1.0
+                val t = (-60f - dbm) / 10f
                 lerpColor(COLOR_EXCELLENT, COLOR_GOOD, t, clampedAlpha)
             }
             dbm >= -85 -> {
-                val t = (-70f - dbm) / 15f // -70 -> 0.0, -85 -> 1.0
+                val t = (-70f - dbm) / 15f
                 lerpColor(COLOR_GOOD, COLOR_FAIR, t, clampedAlpha)
             }
             dbm >= -95 -> {
-                val t = (-85f - dbm) / 10f // -85 -> 0.0, -95 -> 1.0
+                val t = (-85f - dbm) / 10f
                 lerpColor(COLOR_FAIR, COLOR_POOR, t, clampedAlpha)
             }
-            else -> {
-                // -95 έως -115
-                val t = ((-95f - dbm) / 20f).coerceIn(0f, 1f)
+            dbm >= -105 -> {
+                val t = (-95f - dbm) / 10f
                 lerpColor(COLOR_POOR, COLOR_VERY_POOR, t, clampedAlpha)
             }
+            dbm >= -115 -> applyAlpha(COLOR_VERY_POOR, clampedAlpha)
+            else -> {
+                val t = ((-115f - dbm.coerceAtLeast(-120)) / 5f).coerceIn(0f, 1f)
+                lerpColor(COLOR_VERY_POOR, COLOR_NO_SIGNAL, t, clampedAlpha)
+            }
         }
+    }
+
+    fun toHexString(dbm: Int, interpolated: Boolean = false): String {
+        val c = if (interpolated) getInterpolatedColor(dbm, 255) else getDiscreteColor(dbm, 255)
+        return toHexStringFromColor(c)
+    }
+
+    fun toHexStringFromColor(color: Int): String {
+        return String.format(Locale.US, "#%02X%02X%02X", red(color), green(color), blue(color))
     }
 
     private fun lerpColor(startColor: Int, endColor: Int, fraction: Float, alpha: Int): Int {
         val f = fraction.coerceIn(0f, 1f)
-        val r = (Color.red(startColor) + (Color.red(endColor) - Color.red(startColor)) * f).toInt()
-        val g = (Color.green(startColor) + (Color.green(endColor) - Color.green(startColor)) * f).toInt()
-        val b = (Color.blue(startColor) + (Color.blue(endColor) - Color.blue(startColor)) * f).toInt()
-        return Color.argb(alpha, r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255))
+        val r = (red(startColor) + (red(endColor) - red(startColor)) * f).toInt()
+        val g = (green(startColor) + (green(endColor) - green(startColor)) * f).toInt()
+        val b = (blue(startColor) + (blue(endColor) - blue(startColor)) * f).toInt()
+        return argb(alpha, r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255))
     }
 
     private fun applyAlpha(color: Int, alpha: Int): Int {
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+        return argb(alpha, red(color), green(color), blue(color))
     }
 
-    fun toHexString(dbm: Int): String {
-        val c = getDiscreteColor(dbm, 255)
-        return String.format("#%02X%02X%02X", Color.red(c), Color.green(c), Color.blue(c))
+    private fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int {
+        return ((alpha and 0xFF) shl 24) or
+            ((red and 0xFF) shl 16) or
+            ((green and 0xFF) shl 8) or
+            (blue and 0xFF)
     }
+
+    private fun red(color: Int): Int = (color ushr 16) and 0xFF
+    private fun green(color: Int): Int = (color ushr 8) and 0xFF
+    private fun blue(color: Int): Int = color and 0xFF
 }

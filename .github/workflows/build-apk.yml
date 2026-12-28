@@ -49,6 +49,10 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x IndoorSignalMap/gradlew
 
+      - name: Run unit tests
+        working-directory: IndoorSignalMap
+        run: ./gradlew testDebugUnitTest --no-daemon
+
       - name: Build Debug APK
         if: inputs.build_type == 'debug' || inputs.build_type == 'both'
         working-directory: IndoorSignalMap

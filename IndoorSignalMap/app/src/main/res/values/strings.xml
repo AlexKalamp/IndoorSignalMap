@@ -1,6 +1,63 @@
 <resources>
     <string name="app_name">Indoor Signal Map</string>
-    <string name="floor_ground">Ισόγειο (Ground Floor)</string>
-    <string name="floor_first">1ος Όροφος (1st Floor)</string>
-    <string name="floor_second">2ος Όροφος (2nd Floor)</string>
+    <string name="floor_ground">Ground Floor (0)</string>
+    <string name="floor_first">1st Floor (1)</string>
+    <string name="floor_second">2nd Floor (2)</string>
+
+    <string name="signal_dbm_format">Signal Strength: %1$d dBm (%2$s)</string>
+    <string name="signal_quality_format">Quality: %1$s [%2$s] • %3$s</string>
+    <string name="signal_source_live">TelephonyManager Live</string>
+    <string name="signal_source_simulator">Simulator / Test Mode</string>
+    <string name="signal_net_test">4G/5G (Test)</string>
+    <string name="signal_net_fallback">4G/5G (Fallback)</string>
+
+    <string name="zoom_badge_format">Zoom %1$.1fx</string>
+    <string name="floor_points_count_format">Floor points: %1$d • Tap floor plan to record</string>
+    <string name="sim_dbm_format">%1$d dBm</string>
+
+    <string name="btn_floor_plan">Floor Plan</string>
+    <string name="btn_demo_points">Demo Points</string>
+    <string name="btn_reset_zoom">Reset Zoom</string>
+    <string name="btn_undo">Undo</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_heatmap_on">Heatmap: ON</string>
+    <string name="btn_markers_on">Markers: ON</string>
+    <string name="btn_export">Export CSV/JSON</string>
+    <string name="checkbox_test_dbm">Test dBm:</string>
+
+    <string name="legend_excellent">-60..-40\nExcellent</string>
+    <string name="legend_good">-80..-61\nGood</string>
+    <string name="legend_fair">-90..-81\nFair</string>
+    <string name="legend_poor">-100..-91\nPoor</string>
+    <string name="legend_very_poor">-115..-101\nMarginal</string>
+    <string name="legend_no_signal">&lt;-115\nNo Signal</string>
+
+    <string name="toast_permission_denied">Location/phone permission denied. Switched to Test dBm mode.</string>
+    <string name="toast_floor_loaded">Custom floor plan loaded!</string>
+    <string name="toast_floor_load_error">Failed to load image: %1$s</string>
+    <string name="toast_demo_added">Added 9 sample measurements across the dBm scale!</string>
+    <string name="toast_no_points_export">No recorded measurements to export.</string>
+
+    <string name="dialog_clear_title">Clear Floor</string>
+    <string name="dialog_clear_message">Delete measurements for the current floor or all floors?</string>
+    <string name="dialog_clear_current">Current Floor</string>
+    <string name="dialog_clear_all">All Floors</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <string name="dialog_floor_image_title">Floor Plan</string>
+    <string name="dialog_floor_pick_gallery">Choose floor plan image from Gallery</string>
+    <string name="dialog_floor_reset_default">Restore default floor plan</string>
+
+    <string name="dialog_export_title">Export Map Data</string>
+    <string name="dialog_export_csv">Export as CSV (.csv)</string>
+    <string name="dialog_export_json">Export as JSON (.json)</string>
+    <string name="dialog_export_success_title">Export Successful (%1$s)</string>
+    <string name="dialog_export_success_count">Successfully exported %1$d measurements!</string>
+    <string name="dialog_export_internal_label">• App internal storage:</string>
+    <string name="dialog_export_downloads_label">• Device public Downloads:</string>
+    <string name="dialog_ok">OK</string>
+
+    <string name="placeholder_signal_dbm">Signal Strength: -- dBm</string>
+    <string name="placeholder_signal_quality">Quality: --</string>
+    <string name="placeholder_floor_points">Floor points: 0 • Tap floor plan to record</string>
 </resources>

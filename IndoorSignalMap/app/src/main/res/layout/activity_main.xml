@@ -41,7 +41,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Ισχύς Σήματος: -65 dBm (4G LTE)"
+                    android:text="@string/placeholder_signal_dbm"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -65,13 +65,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Ποιότητα: Πολύ Καλό (Good) • Πηγή: TelephonyManager"
+                android:text="@string/placeholder_signal_quality"
                 android:textColor="#CBD5E1"
                 android:textSize="12sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Multi-Floor Selector & Gallery Loader Row (Bonus: Πολλαπλοί Όροφοι + Επιλογή Κάτοψης) -->
+    <!-- Multi-Floor Selector & Gallery Loader Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -106,7 +106,7 @@
             android:layout_marginStart="6dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Κάτοψη"
+            android:text="@string/btn_floor_plan"
             android:textAllCaps="false"
             android:textSize="12sp" />
 
@@ -118,12 +118,12 @@
             android:layout_marginStart="6dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Demo Σημεία"
+            android:text="@string/btn_demo_points"
             android:textAllCaps="false"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Interactive Custom View Canvas (Floor Plan + Radial Gradient Heatmap + Pinch-to-Zoom) -->
+    <!-- Interactive Custom View Canvas -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -157,7 +157,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="4dp"
-                android:text="Σημεία ορόφου: 0 (Tap για καταγραφή)"
+                android:text="@string/placeholder_floor_points"
                 android:textColor="#FFFFFF"
                 android:textSize="11sp" />
 
@@ -174,14 +174,14 @@
                 android:minWidth="0dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
-                android:text="Reset Zoom"
+                android:text="@string/btn_reset_zoom"
                 android:textAllCaps="false"
                 android:textColor="@color/primary"
                 android:textSize="11sp" />
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Color Legend Bar according to Specification Table -->
+    <!-- Color Legend Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -195,10 +195,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#00FF00"
+            android:background="@color/sig_excellent"
             android:gravity="center"
             android:padding="2dp"
-            android:text="-60..-40\nΆριστο"
+            android:text="@string/legend_excellent"
             android:textColor="#000000"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -207,10 +207,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#99FF00"
+            android:background="@color/sig_good"
             android:gravity="center"
             android:padding="2dp"
-            android:text="-80..-61\nΠολύ Καλό"
+            android:text="@string/legend_good"
             android:textColor="#000000"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -219,10 +219,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#FFFF00"
+            android:background="@color/sig_fair"
             android:gravity="center"
             android:padding="2dp"
-            android:text="-90..-81\nΜέτριο"
+            android:text="@string/legend_fair"
             android:textColor="#000000"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -231,10 +231,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#FF9900"
+            android:background="@color/sig_poor"
             android:gravity="center"
             android:padding="2dp"
-            android:text="-100..-91\nΚακό"
+            android:text="@string/legend_poor"
             android:textColor="#000000"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -243,10 +243,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#FF0000"
+            android:background="@color/sig_very_poor"
             android:gravity="center"
             android:padding="2dp"
-            android:text="-115..-101\nΟριακό"
+            android:text="@string/legend_very_poor"
             android:textColor="#FFFFFF"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -255,16 +255,16 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="#444444"
+            android:background="@color/sig_none"
             android:gravity="center"
             android:padding="2dp"
-            android:text="&lt;-115\nNo Signal"
+            android:text="@string/legend_no_signal"
             android:textColor="#FFFFFF"
             android:textSize="9sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Bottom Controls: Test/Simulator Slider + Action Buttons (Undo, Clear, Export CSV/JSON) -->
+    <!-- Bottom Controls -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -289,7 +289,7 @@
                     android:id="@+id/cbManualSignal"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
-                    android:text="Δοκιμή dBm:"
+                    android:text="@string/checkbox_test_dbm"
                     android:textSize="12sp" />
 
                 <SeekBar
@@ -326,7 +326,7 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Undo"
+                    android:text="@string/btn_undo"
                     android:textAllCaps="false"
                     android:textSize="11sp" />
 
@@ -339,7 +339,7 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Καθαρισμός"
+                    android:text="@string/btn_clear"
                     android:textAllCaps="false"
                     android:textSize="11sp" />
 
@@ -352,7 +352,7 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Heatmap: ON"
+                    android:text="@string/btn_heatmap_on"
                     android:textAllCaps="false"
                     android:textSize="11sp" />
 
@@ -364,7 +364,7 @@
                     android:layout_weight="1.15"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Export CSV/JSON"
+                    android:text="@string/btn_export"
                     android:textAllCaps="false"
                     android:textSize="11sp" />
             </LinearLayout>

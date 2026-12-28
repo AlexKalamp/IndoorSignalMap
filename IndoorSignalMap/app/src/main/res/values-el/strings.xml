@@ -1,0 +1,63 @@
+<resources>
+    <string name="app_name">Indoor Signal Map</string>
+    <string name="floor_ground">Ισόγειο (Ground Floor)</string>
+    <string name="floor_first">1ος Όροφος (1st Floor)</string>
+    <string name="floor_second">2ος Όροφος (2nd Floor)</string>
+
+    <string name="signal_dbm_format">Ισχύς Σήματος: %1$d dBm (%2$s)</string>
+    <string name="signal_quality_format">Ποιότητα: %1$s [%2$s] • %3$s</string>
+    <string name="signal_source_live">TelephonyManager Live</string>
+    <string name="signal_source_simulator">Simulator / Test Mode</string>
+    <string name="signal_net_test">4G/5G (Δοκιμή)</string>
+    <string name="signal_net_fallback">4G/5G (Fallback)</string>
+
+    <string name="zoom_badge_format">Zoom %1$.1fx</string>
+    <string name="floor_points_count_format">Σημεία ορόφου: %1$d • Tap στην κάτοψη για καταγραφή</string>
+    <string name="sim_dbm_format">%1$d dBm</string>
+
+    <string name="btn_floor_plan">Κάτοψη</string>
+    <string name="btn_demo_points">Demo Σημεία</string>
+    <string name="btn_reset_zoom">Reset Zoom</string>
+    <string name="btn_undo">Undo</string>
+    <string name="btn_clear">Καθαρισμός</string>
+    <string name="btn_heatmap_on">Heatmap: ON</string>
+    <string name="btn_markers_on">Markers: ON</string>
+    <string name="btn_export">Export CSV/JSON</string>
+    <string name="checkbox_test_dbm">Δοκιμή dBm:</string>
+
+    <string name="legend_excellent">-60..-40\nΆριστο</string>
+    <string name="legend_good">-80..-61\nΠολύ Καλό</string>
+    <string name="legend_fair">-90..-81\nΜέτριο</string>
+    <string name="legend_poor">-100..-91\nΚακό</string>
+    <string name="legend_very_poor">-115..-101\nΟριακό</string>
+    <string name="legend_no_signal">&lt;-115\nNo Signal</string>
+
+    <string name="toast_permission_denied">Χωρίς άδεια τοποθεσίας/τηλεφώνου ενεργοποιήθηκε η Λειτουργία Δοκιμής dBm.</string>
+    <string name="toast_floor_loaded">Η νέα κάτοψη φορτώθηκε επιτυχώς!</string>
+    <string name="toast_floor_load_error">Σφάλμα φόρτωσης εικόνας: %1$s</string>
+    <string name="toast_demo_added">Προστέθηκαν 9 σημεία επίδειξης σε όλη την κλίμακα dBm!</string>
+    <string name="toast_no_points_export">Δεν υπάρχουν καταγεγραμμένα σημεία για εξαγωγή.</string>
+
+    <string name="dialog_clear_title">Καθαρισμός Ορόφου</string>
+    <string name="dialog_clear_message">Θέλετε να διαγράψετε τις μετρήσεις του τρέχοντος ορόφου ή όλων των ορόφων;</string>
+    <string name="dialog_clear_current">Τρέχων Όροφος</string>
+    <string name="dialog_clear_all">Όλοι οι Όροφοι</string>
+    <string name="dialog_cancel">Άκυρο</string>
+
+    <string name="dialog_floor_image_title">Κάτοψη Ορόφου</string>
+    <string name="dialog_floor_pick_gallery">Επιλογή εικόνας κάτοψης από τη Συλλογή</string>
+    <string name="dialog_floor_reset_default">Επαναφορά προεπιλεγμένης κάτοψης ορόφου</string>
+
+    <string name="dialog_export_title">Export Δεδομένων Χάρτη</string>
+    <string name="dialog_export_csv">Εξαγωγή σε αρχείο CSV (.csv)</string>
+    <string name="dialog_export_json">Εξαγωγή σε αρχείο JSON (.json)</string>
+    <string name="dialog_export_success_title">Επιτυχής Εξαγωγή (%1$s)</string>
+    <string name="dialog_export_success_count">Εξήχθησαν επιτυχώς %1$d μετρήσεις!</string>
+    <string name="dialog_export_internal_label">• Εσωτερική μνήμη εφαρμογής:</string>
+    <string name="dialog_export_downloads_label">• Δημόσιος φάκελος συσκευής:</string>
+    <string name="dialog_ok">OK</string>
+
+    <string name="placeholder_signal_dbm">Ισχύς Σήματος: -- dBm</string>
+    <string name="placeholder_signal_quality">Ποιότητα: --</string>
+    <string name="placeholder_floor_points">Σημεία ορόφου: 0 • Tap στην κάτοψη για καταγραφή</string>
+</resources>
