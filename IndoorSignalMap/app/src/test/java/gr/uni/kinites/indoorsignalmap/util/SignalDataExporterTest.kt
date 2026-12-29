@@ -70,4 +70,11 @@ class SignalDataExporterTest {
         assertEquals(-118, second.getInt("dbm"))
         assertEquals("#444444", second.getString("colorHex"))
     }
+
+    @Test
+    fun mimeTypeConstantsMatchStandardTypes() {
+        assertEquals("text/csv", SignalDataExporter.MIME_CSV)
+        assertEquals("application/json", SignalDataExporter.MIME_JSON)
+        assertEquals("image/png", SignalDataExporter.MIME_PNG)
+    }
 }

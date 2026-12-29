@@ -247,6 +247,21 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         invalidate()
     }
 
+    /**
+     * Returns an immutable-style copy of the currently rendered heatmap + markers overlay bitmap
+     * matching the floor plan's dimensions, safe to compose on a background thread.
+     */
+    fun captureOverlaySnapshot(): Bitmap? {
+        val bmp = floorBitmap ?: return null
+        if (bmp.isRecycled) return null
+        if (overlayDirty) {
+            rebuildOverlayBitmap(bmp)
+        }
+        val overlay = overlayBitmap ?: return null
+        if (overlay.isRecycled) return null
+        return overlay.copy(Bitmap.Config.ARGB_8888, false)
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         fitBitmapToView()

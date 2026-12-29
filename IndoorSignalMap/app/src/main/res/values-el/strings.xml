@@ -24,7 +24,7 @@
     <string name="btn_mode_idw">IDW Χάρτης</string>
     <string name="btn_mode_radial">Radial</string>
     <string name="btn_mode_markers">Σημεία</string>
-    <string name="btn_export">Export CSV/JSON</string>
+    <string name="btn_export">Εξαγωγή / Share</string>
     <string name="checkbox_test_dbm">Δοκιμή dBm:</string>
     <string name="label_radius">Ακτίνα:</string>
     <string name="label_opacity">Διαφάνεια:</string>
@@ -53,13 +53,19 @@
     <string name="dialog_floor_pick_gallery">Επιλογή εικόνας κάτοψης από τη Συλλογή</string>
     <string name="dialog_floor_reset_default">Επαναφορά προεπιλεγμένης κάτοψης ορόφου</string>
 
-    <string name="dialog_export_title">Export Δεδομένων Χάρτη</string>
-    <string name="dialog_export_csv">Εξαγωγή σε αρχείο CSV (.csv)</string>
-    <string name="dialog_export_json">Εξαγωγή σε αρχείο JSON (.json)</string>
+    <string name="dialog_export_title">Εξαγωγή &amp; Κοινοποίηση</string>
+    <string name="dialog_export_png">Εξαγωγή Εικόνας Χάρτη (.png)</string>
+    <string name="dialog_export_csv">Εξαγωγή Δεδομένων σε CSV (.csv)</string>
+    <string name="dialog_export_json">Εξαγωγή Δεδομένων σε JSON (.json)</string>
     <string name="dialog_export_success_title">Επιτυχής Εξαγωγή (%1$s)</string>
     <string name="dialog_export_success_count">Εξήχθησαν επιτυχώς %1$d μετρήσεις!</string>
+    <string name="dialog_export_png_success_desc">Αποθηκεύτηκε η εικόνα αναφοράς του χάρτη (%1$d σημεία)!</string>
     <string name="dialog_export_internal_label">• Εσωτερική μνήμη εφαρμογής:</string>
-    <string name="dialog_export_downloads_label">• Δημόσιος φάκελος συσκευής:</string>
+    <string name="dialog_export_public_label">• Αποθηκεύτηκε στη συσκευή:</string>
+    <string name="dialog_export_share">Κοινοποίηση…</string>
+    <string name="share_chooser_title">Κοινοποίηση Εξαγωγής Χάρτη</string>
+    <string name="toast_export_error">Σφάλμα εξαγωγής: %1$s</string>
+    <string name="toast_share_error">Αδυναμία κοινοποίησης: %1$s</string>
     <string name="dialog_ok">OK</string>
 
     <string name="dialog_point_title">Μέτρηση #%1$d</string>

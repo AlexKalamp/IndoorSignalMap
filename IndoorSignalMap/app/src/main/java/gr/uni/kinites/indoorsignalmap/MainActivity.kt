@@ -20,9 +20,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
 import gr.uni.kinites.indoorsignalmap.databinding.ActivityMainBinding
 import gr.uni.kinites.indoorsignalmap.ui.HeatmapRenderMode
+import gr.uni.kinites.indoorsignalmap.util.ExportResult
 import gr.uni.kinites.indoorsignalmap.util.FloorAnalyticsSummary
 import gr.uni.kinites.indoorsignalmap.util.SignalAverager
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
+import gr.uni.kinites.indoorsignalmap.util.SignalDataExporter
 import gr.uni.kinites.indoorsignalmap.util.SignalReading
 import gr.uni.kinites.indoorsignalmap.util.SignalStrengthReader
 import kotlinx.coroutines.CancellationException
@@ -669,15 +671,39 @@ class MainActivity : AppCompatActivity() {
 
     private fun showExportDialog() {
         val options = arrayOf(
+            getString(R.string.dialog_export_png),
             getString(R.string.dialog_export_csv),
             getString(R.string.dialog_export_json)
         )
         AlertDialog.Builder(this)
             .setTitle(R.string.dialog_export_title)
             .setItems(options) { _, which ->
-                performDataExport(asCsv = (which == 0))
+                when (which) {
+                    0 -> performPngExport()
+                    1 -> performDataExport(asCsv = true)
+                    else -> performDataExport(asCsv = false)
+                }
             }
             .show()
+    }
+
+    private fun performPngExport() {
+        val overlaySnapshot = binding.heatmapView.captureOverlaySnapshot()
+        val floorTitle = currentFloorTitle()
+        viewModel.exportHeatmapPng(
+            overlaySnapshot = overlaySnapshot,
+            floorTitle = floorTitle,
+            onError = { err ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_export_error, err.localizedMessage ?: "Unknown"),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onSuccess = { result ->
+                showExportSuccessDialog(formatLabel = "PNG", result = result)
+            }
+        )
     }
 
     private fun performDataExport(asCsv: Boolean) {
@@ -691,25 +717,62 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             },
             onSuccess = { result ->
-                val formatLabel = if (asCsv) "CSV" else "JSON"
-                val msg = buildString {
-                    appendLine(getString(R.string.dialog_export_success_count, result.recordCount))
-                    appendLine()
-                    appendLine(getString(R.string.dialog_export_internal_label))
-                    appendLine(result.internalFilePath)
-                    if (result.downloadsFileName != null) {
-                        appendLine()
-                        appendLine(getString(R.string.dialog_export_downloads_label))
-                        appendLine(result.downloadsFileName)
-                    }
-                }
-                AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.dialog_export_success_title, formatLabel))
-                    .setMessage(msg)
-                    .setPositiveButton(R.string.dialog_ok, null)
-                    .show()
+                showExportSuccessDialog(
+                    formatLabel = if (asCsv) "CSV" else "JSON",
+                    result = result
+                )
             }
         )
+    }
+
+    private fun showExportSuccessDialog(formatLabel: String, result: ExportResult) {
+        val msg = buildString {
+            if (result.mimeType == SignalDataExporter.MIME_PNG) {
+                appendLine(getString(R.string.dialog_export_png_success_desc, result.recordCount))
+            } else {
+                appendLine(getString(R.string.dialog_export_success_count, result.recordCount))
+            }
+            appendLine()
+            appendLine(getString(R.string.dialog_export_internal_label))
+            appendLine(result.internalFilePath)
+            if (result.downloadsFileName != null) {
+                appendLine()
+                appendLine(getString(R.string.dialog_export_public_label))
+                appendLine(result.downloadsFileName)
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_export_success_title, formatLabel))
+            .setMessage(msg)
+            .setPositiveButton(R.string.dialog_export_share) { _, _ ->
+                shareExportResult(result)
+            }
+            .setNegativeButton(R.string.dialog_ok, null)
+            .show()
+    }
+
+    private fun shareExportResult(result: ExportResult) {
+        try {
+            val intent = SignalDataExporter.createShareIntent(
+                context = this,
+                result = result,
+                chooserTitle = getString(R.string.share_chooser_title)
+            )
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                getString(R.string.toast_share_error, e.localizedMessage ?: "Unknown"),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun currentFloorTitle(): String = when (viewModel.currentFloorId.value) {
+        0 -> getString(R.string.floor_ground)
+        1 -> getString(R.string.floor_first)
+        2 -> getString(R.string.floor_second)
+        else -> getString(R.string.floor_ground)
     }
 
     private fun requestCellularPermissionsIfNeeded() {

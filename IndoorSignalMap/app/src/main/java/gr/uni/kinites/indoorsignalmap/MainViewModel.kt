@@ -14,6 +14,7 @@ import gr.uni.kinites.indoorsignalmap.util.ExportResult
 import gr.uni.kinites.indoorsignalmap.util.FloorAnalyticsSummary
 import gr.uni.kinites.indoorsignalmap.util.FloorPlanBitmapLoader
 import gr.uni.kinites.indoorsignalmap.util.FloorSignalAnalytics
+import gr.uni.kinites.indoorsignalmap.util.HeatmapSnapshotRenderer
 import gr.uni.kinites.indoorsignalmap.util.SignalDataExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -267,6 +268,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             withContext(Dispatchers.Main) {
                 onSuccess(result)
+            }
+        }
+    }
+
+    fun exportHeatmapPng(
+        overlaySnapshot: Bitmap?,
+        floorTitle: String,
+        onError: (Throwable) -> Unit,
+        onSuccess: (ExportResult) -> Unit
+    ) {
+        val floorId = _currentFloorId.value
+        val floorBmp = _floorPlanBitmap.value
+        val mode = _renderMode.value
+        val analytics = floorAnalytics.value
+
+        if (floorBmp == null || floorBmp.isRecycled) {
+            overlaySnapshot?.recycle()
+            onError(IllegalStateException("Floor plan is not loaded yet"))
+            return
+        }
+
+        viewModelScope.launch(Dispatchers.Default) {
+            var reportBitmap: Bitmap? = null
+            try {
+                reportBitmap = HeatmapSnapshotRenderer.composeReportBitmap(
+                    floorBitmap = floorBmp,
+                    overlayBitmap = overlaySnapshot,
+                    floorTitle = floorTitle,
+                    renderMode = mode,
+                    analytics = analytics
+                )
+                val result = withContext(Dispatchers.IO) {
+                    SignalDataExporter.exportToPng(
+                        context = getApplication(),
+                        reportBitmap = reportBitmap,
+                        floorId = floorId,
+                        sampleCount = analytics.sampleCount
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    onSuccess(result)
+                }
+            } catch (e: Throwable) {
+                withContext(Dispatchers.Main) {
+                    onError(e)
+                }
+            } finally {
+                reportBitmap?.recycle()
+                overlaySnapshot?.recycle()
             }
         }
     }

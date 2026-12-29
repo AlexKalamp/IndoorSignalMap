@@ -24,7 +24,7 @@
     <string name="btn_mode_idw">IDW Map</string>
     <string name="btn_mode_radial">Radial</string>
     <string name="btn_mode_markers">Markers</string>
-    <string name="btn_export">Export CSV/JSON</string>
+    <string name="btn_export">Export / Share</string>
     <string name="checkbox_test_dbm">Test dBm:</string>
     <string name="label_radius">Radius:</string>
     <string name="label_opacity">Opacity:</string>
@@ -53,13 +53,19 @@
     <string name="dialog_floor_pick_gallery">Choose floor plan image from Gallery</string>
     <string name="dialog_floor_reset_default">Restore default floor plan</string>
 
-    <string name="dialog_export_title">Export Map Data</string>
-    <string name="dialog_export_csv">Export as CSV (.csv)</string>
-    <string name="dialog_export_json">Export as JSON (.json)</string>
+    <string name="dialog_export_title">Export &amp; Share</string>
+    <string name="dialog_export_png">Export Heatmap Image (.png)</string>
+    <string name="dialog_export_csv">Export Data as CSV (.csv)</string>
+    <string name="dialog_export_json">Export Data as JSON (.json)</string>
     <string name="dialog_export_success_title">Export Successful (%1$s)</string>
     <string name="dialog_export_success_count">Successfully exported %1$d measurements!</string>
+    <string name="dialog_export_png_success_desc">Saved floor heatmap report image (%1$d samples)!</string>
     <string name="dialog_export_internal_label">• App internal storage:</string>
-    <string name="dialog_export_downloads_label">• Device public Downloads:</string>
+    <string name="dialog_export_public_label">• Saved to device storage:</string>
+    <string name="dialog_export_share">Share…</string>
+    <string name="share_chooser_title">Share Signal Map Export</string>
+    <string name="toast_export_error">Export failed: %1$s</string>
+    <string name="toast_share_error">Unable to open share sheet: %1$s</string>
     <string name="dialog_ok">OK</string>
 
     <string name="dialog_point_title">Measurement #%1$d</string>
