@@ -18,12 +18,17 @@
     <string name="btn_floor_plan">Κάτοψη</string>
     <string name="btn_demo_points">Demo Σημεία</string>
     <string name="btn_reset_zoom">Reset Zoom</string>
+    <string name="btn_style">Στυλ</string>
     <string name="btn_undo">Undo</string>
     <string name="btn_clear">Καθαρισμός</string>
-    <string name="btn_heatmap_on">Heatmap: ON</string>
-    <string name="btn_markers_on">Markers: ON</string>
+    <string name="btn_mode_idw">IDW Χάρτης</string>
+    <string name="btn_mode_radial">Radial</string>
+    <string name="btn_mode_markers">Σημεία</string>
     <string name="btn_export">Export CSV/JSON</string>
     <string name="checkbox_test_dbm">Δοκιμή dBm:</string>
+    <string name="label_radius">Ακτίνα:</string>
+    <string name="label_opacity">Διαφάνεια:</string>
+    <string name="percent_format">%1$d%%</string>
 
     <string name="legend_excellent">-60..-40\nΆριστο</string>
     <string name="legend_good">-80..-61\nΠολύ Καλό</string>

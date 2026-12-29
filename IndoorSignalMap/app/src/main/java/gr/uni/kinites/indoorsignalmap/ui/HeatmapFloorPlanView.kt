@@ -17,14 +17,16 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
+import gr.uni.kinites.indoorsignalmap.util.IdwHeatmapInterpolator
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Interactive floor-plan canvas view with pinch-to-zoom, panning, tap-to-record / tap-to-inspect
- * markers, long-press averaged-sampling target reticle, and an offscreen-cached signal overlay.
+ * Interactive floor-plan canvas view supporting pinch-to-zoom, panning, tap-to-record /
+ * tap-to-inspect markers, long-press averaged sampling reticle, and three render modes
+ * (Continuous IDW Heatmap, Radial Heatmap, and Markers Only) cached onto an offscreen Bitmap.
  */
 class HeatmapFloorPlanView @JvmOverloads constructor(
     context: Context,
@@ -35,6 +37,7 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
     private var floorBitmap: Bitmap? = null
     private var overlayBitmap: Bitmap? = null
     private var overlayCanvas: Canvas? = null
+    private var idwGridBitmap: Bitmap? = null
     private var overlayDirty: Boolean = true
 
     private var signalPoints: List<SignalPointEntity> = emptyList()
@@ -51,11 +54,7 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
     private var samplingNormX: Float? = null
     private var samplingNormY: Float? = null
 
-    /**
-     * When true, draws translucent radial-gradient heatmap circles beneath markers.
-     * When false, draws larger solid markers only.
-     */
-    var useRadialHeatmap: Boolean = true
+    var renderMode: HeatmapRenderMode = HeatmapRenderMode.IDW
         set(value) {
             if (field != value) {
                 field = value
@@ -65,12 +64,24 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         }
 
     /**
-     * Heatmap radius expressed as a fraction of the floor plan's shorter side,
-     * ensuring consistent visual sizing across both built-in and high-res custom floor plans.
+     * Multiplier controlling heatmap spread for both IDW and Radial modes (0.4x .. 2.2x).
      */
-    var heatmapRadiusFactor: Float = DEFAULT_RADIUS_FACTOR
+    var radiusScale: Float = DEFAULT_RADIUS_SCALE
         set(value) {
-            val clamped = value.coerceIn(MIN_RADIUS_FACTOR, MAX_RADIUS_FACTOR)
+            val clamped = value.coerceIn(MIN_RADIUS_SCALE, MAX_RADIUS_SCALE)
+            if (field != clamped) {
+                field = clamped
+                overlayDirty = true
+                invalidate()
+            }
+        }
+
+    /**
+     * Peak heatmap opacity in [38..242] (approx 15% .. 95%).
+     */
+    var heatmapAlpha: Int = SignalColorMapper.DEFAULT_HEATMAP_ALPHA
+        set(value) {
+            val clamped = value.coerceIn(MIN_HEATMAP_ALPHA, MAX_HEATMAP_ALPHA)
             if (field != clamped) {
                 field = clamped
                 overlayDirty = true
@@ -88,6 +99,7 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
     private val matrixValues = FloatArray(9)
     private val tapPointBuffer = FloatArray(2)
     private val labelRect = RectF()
+    private val fullBitmapRect = RectF()
 
     private var baseScale = 1f
     private var minScale = 0.8f
@@ -242,13 +254,15 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        releaseOverlayBitmap()
+        releaseOverlayBitmaps()
     }
 
-    private fun releaseOverlayBitmap() {
+    private fun releaseOverlayBitmaps() {
         overlayBitmap?.recycle()
         overlayBitmap = null
         overlayCanvas = null
+        idwGridBitmap?.recycle()
+        idwGridBitmap = null
         overlayDirty = true
     }
 
@@ -261,6 +275,17 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         val created = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         overlayBitmap = created
         return Canvas(created).also { overlayCanvas = it }
+    }
+
+    private fun ensureIdwGridBitmap(width: Int, height: Int): Bitmap {
+        val existing = idwGridBitmap
+        if (existing != null && !existing.isRecycled && existing.width == width && existing.height == height) {
+            return existing
+        }
+        existing?.recycle()
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            idwGridBitmap = it
+        }
     }
 
     private fun computeScaleRatio(bmp: Bitmap): Float {
@@ -277,8 +302,8 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         val minDim = min(bmpW, bmpH)
         val scaleRatio = computeScaleRatio(bmp)
 
-        val radius = (minDim * heatmapRadiusFactor).coerceIn(minDim * MIN_RADIUS_FACTOR, minDim * MAX_RADIUS_FACTOR)
-        val markerRadius = (if (useRadialHeatmap) 11f else 22f) * scaleRatio
+        val isMarkersOnly = renderMode == HeatmapRenderMode.MARKERS
+        val markerRadius = (if (isMarkersOnly) 22f else 11f) * scaleRatio
         centerStrokePaint.strokeWidth = 3f * scaleRatio
         selectedRingPaint.strokeWidth = 5f * scaleRatio
         labelTextPaint.textSize = 20f * scaleRatio
@@ -290,38 +315,13 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         val textBaselineOffset = 15f * scaleRatio
         val cornerRadius = 8f * scaleRatio
 
-        // Pass 1: Draw radial gradients beneath all markers so markers and labels stay crisp.
-        if (useRadialHeatmap) {
-            for (pt in signalPoints) {
-                val cx = pt.normalizedX * bmpW
-                val cy = pt.normalizedY * bmpH
-
-                val centerColor = SignalColorMapper.getInterpolatedColor(
-                    dbm = pt.dbm,
-                    alpha = SignalColorMapper.DEFAULT_HEATMAP_ALPHA
-                )
-                val midColor = SignalColorMapper.getInterpolatedColor(
-                    dbm = pt.dbm,
-                    alpha = (SignalColorMapper.DEFAULT_HEATMAP_ALPHA * 0.55f).toInt()
-                )
-                val edgeColor = Color.argb(
-                    0,
-                    Color.red(centerColor),
-                    Color.green(centerColor),
-                    Color.blue(centerColor)
-                )
-
-                gradientPaint.shader = RadialGradient(
-                    cx,
-                    cy,
-                    radius,
-                    intArrayOf(centerColor, midColor, edgeColor),
-                    GRADIENT_STOPS,
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, cy, radius, gradientPaint)
+        // Pass 1: Draw heatmap field beneath all markers.
+        if (signalPoints.isNotEmpty()) {
+            when (renderMode) {
+                HeatmapRenderMode.IDW -> drawIdwHeatmap(canvas, bmp.width, bmp.height)
+                HeatmapRenderMode.RADIAL -> drawRadialHeatmap(canvas, bmpW, bmpH, minDim)
+                HeatmapRenderMode.MARKERS -> Unit
             }
-            gradientPaint.shader = null
         }
 
         // Pass 2: Draw markers, selection halo, and dBm value badges.
@@ -350,6 +350,56 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         }
 
         overlayDirty = false
+    }
+
+    private fun drawIdwHeatmap(canvas: Canvas, bmpWidth: Int, bmpHeight: Int) {
+        val (gridW, gridH) = IdwHeatmapInterpolator.computeGridDimensions(bmpWidth, bmpHeight)
+        val aspectRatio = bmpWidth.toFloat() / bmpHeight.toFloat().coerceAtLeast(1f)
+        val influenceRadius = IdwHeatmapInterpolator.DEFAULT_BASE_INFLUENCE_RADIUS * radiusScale
+
+        val pixels = IdwHeatmapInterpolator.renderGridPixels(
+            points = signalPoints,
+            gridWidth = gridW,
+            gridHeight = gridH,
+            aspectRatio = aspectRatio,
+            influenceRadius = influenceRadius,
+            maxAlpha = heatmapAlpha
+        )
+        val gridBmp = ensureIdwGridBitmap(gridW, gridH)
+        gridBmp.setPixels(pixels, 0, gridW, 0, 0, gridW, gridH)
+
+        fullBitmapRect.set(0f, 0f, bmpWidth.toFloat(), bmpHeight.toFloat())
+        canvas.drawBitmap(gridBmp, null, fullBitmapRect, bitmapPaint)
+    }
+
+    private fun drawRadialHeatmap(canvas: Canvas, bmpW: Float, bmpH: Float, minDim: Float) {
+        val radius = (minDim * BASE_RADIAL_FACTOR * radiusScale).coerceIn(minDim * 0.03f, minDim * 0.35f)
+        val midAlpha = (heatmapAlpha * 0.55f).toInt()
+
+        for (pt in signalPoints) {
+            val cx = pt.normalizedX * bmpW
+            val cy = pt.normalizedY * bmpH
+
+            val centerColor = SignalColorMapper.getInterpolatedColor(pt.dbm, heatmapAlpha)
+            val midColor = SignalColorMapper.getInterpolatedColor(pt.dbm, midAlpha)
+            val edgeColor = Color.argb(
+                0,
+                Color.red(centerColor),
+                Color.green(centerColor),
+                Color.blue(centerColor)
+            )
+
+            gradientPaint.shader = RadialGradient(
+                cx,
+                cy,
+                radius,
+                intArrayOf(centerColor, midColor, edgeColor),
+                GRADIENT_STOPS,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius, gradientPaint)
+        }
+        gradientPaint.shader = null
     }
 
     private fun fitBitmapToView() {
@@ -395,7 +445,6 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
             canvas.drawBitmap(overlay, 0f, 0f, bitmapPaint)
         }
 
-        // Draw active long-press averaged sampling reticle if in progress.
         val sNx = samplingNormX
         val sNy = samplingNormY
         if (sNx != null && sNy != null) {
@@ -438,7 +487,8 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         if (signalPoints.isEmpty()) return null
         val currentScale = getCurrentScale().coerceAtLeast(0.01f)
         val screenHitRadiusPx = HIT_TARGET_DP * resources.displayMetrics.density
-        val markerRadiusBmp = (if (useRadialHeatmap) 11f else 22f) * computeScaleRatio(bmp)
+        val isMarkersOnly = renderMode == HeatmapRenderMode.MARKERS
+        val markerRadiusBmp = (if (isMarkersOnly) 22f else 11f) * computeScaleRatio(bmp)
         val hitRadiusBmp = max(screenHitRadiusPx / currentScale, markerRadiusBmp * 1.4f)
 
         val bmpW = bmp.width.toFloat()
@@ -446,7 +496,6 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
 
         var closest: SignalPointEntity? = null
         var closestDist = Float.MAX_VALUE
-        // Iterate in reverse so topmost drawn markers win ties.
         for (i in signalPoints.lastIndex downTo 0) {
             val pt = signalPoints[i]
             val dist = hypot(pt.normalizedX * bmpW - bitmapX, pt.normalizedY * bmpH - bitmapY)
@@ -465,7 +514,6 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
         val bitmapX = tapPointBuffer[0]
         val bitmapY = tapPointBuffer[1]
 
-        // 1. Check if the user tapped an existing marker to inspect/edit/delete it.
         val hitPoint = findHitPoint(bmp, bitmapX, bitmapY)
         if (hitPoint != null && onPointSelectedListener != null) {
             selectedPointId = hitPoint.id
@@ -473,7 +521,6 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
             return
         }
 
-        // 2. Otherwise record a new measurement inside the floor-plan bounds.
         if (bitmapX in 0f..bmp.width.toFloat() && bitmapY in 0f..bmp.height.toFloat()) {
             selectedPointId = null
             val normX = (bitmapX / bmp.width.toFloat()).coerceIn(0f, 1f)
@@ -530,9 +577,12 @@ class HeatmapFloorPlanView @JvmOverloads constructor(
     companion object {
         private const val REFERENCE_MIN_DIM = 900f
         private const val HIT_TARGET_DP = 28f
-        const val DEFAULT_RADIUS_FACTOR = 0.105f
-        const val MIN_RADIUS_FACTOR = 0.03f
-        const val MAX_RADIUS_FACTOR = 0.30f
+        private const val BASE_RADIAL_FACTOR = 0.105f
+        const val DEFAULT_RADIUS_SCALE = 1.0f
+        const val MIN_RADIUS_SCALE = 0.4f
+        const val MAX_RADIUS_SCALE = 2.2f
+        const val MIN_HEATMAP_ALPHA = 38
+        const val MAX_HEATMAP_ALPHA = 242
         private val GRADIENT_STOPS = floatArrayOf(0f, 0.55f, 1f)
     }
 }

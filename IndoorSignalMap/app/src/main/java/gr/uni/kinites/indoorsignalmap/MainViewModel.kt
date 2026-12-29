@@ -7,6 +7,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import gr.uni.kinites.indoorsignalmap.data.AppDatabase
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
+import gr.uni.kinites.indoorsignalmap.ui.HeatmapFloorPlanView
+import gr.uni.kinites.indoorsignalmap.ui.HeatmapRenderMode
 import gr.uni.kinites.indoorsignalmap.util.DefaultFloorPlanGenerator
 import gr.uni.kinites.indoorsignalmap.util.ExportResult
 import gr.uni.kinites.indoorsignalmap.util.FloorPlanBitmapLoader
@@ -36,8 +38,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _floorPlanBitmap = MutableStateFlow<Bitmap?>(null)
     val floorPlanBitmap: StateFlow<Bitmap?> = _floorPlanBitmap.asStateFlow()
 
-    private val _useRadialHeatmap = MutableStateFlow(true)
-    val useRadialHeatmap: StateFlow<Boolean> = _useRadialHeatmap.asStateFlow()
+    private val _renderMode = MutableStateFlow(HeatmapRenderMode.IDW)
+    val renderMode: StateFlow<HeatmapRenderMode> = _renderMode.asStateFlow()
+
+    // Radius scale 0.4f..2.2f (displayed as 40%..220%, default 100%)
+    private val _radiusScale = MutableStateFlow(HeatmapFloorPlanView.DEFAULT_RADIUS_SCALE)
+    val radiusScale: StateFlow<Float> = _radiusScale.asStateFlow()
+
+    // Opacity percent 15..95 (default 55% -> alpha 140)
+    private val _opacityPercent = MutableStateFlow(DEFAULT_OPACITY_PERCENT)
+    val opacityPercent: StateFlow<Int> = _opacityPercent.asStateFlow()
+
+    private val _stylePanelExpanded = MutableStateFlow(false)
+    val stylePanelExpanded: StateFlow<Boolean> = _stylePanelExpanded.asStateFlow()
 
     private val _isManualMode = MutableStateFlow(false)
     val isManualMode: StateFlow<Boolean> = _isManualMode.asStateFlow()
@@ -62,14 +75,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadFloorPlan(floorId)
     }
 
-    fun setUseRadialHeatmap(enabled: Boolean) {
-        _useRadialHeatmap.value = enabled
+    fun cycleRenderMode(): HeatmapRenderMode {
+        val next = _renderMode.value.next()
+        _renderMode.value = next
+        return next
     }
 
-    fun toggleHeatmapMode(): Boolean {
-        val next = !_useRadialHeatmap.value
-        _useRadialHeatmap.value = next
-        return next
+    fun setRadiusScale(scale: Float) {
+        _radiusScale.value = scale.coerceIn(
+            HeatmapFloorPlanView.MIN_RADIUS_SCALE,
+            HeatmapFloorPlanView.MAX_RADIUS_SCALE
+        )
+    }
+
+    fun setOpacityPercent(percent: Int) {
+        _opacityPercent.value = percent.coerceIn(MIN_OPACITY_PERCENT, MAX_OPACITY_PERCENT)
+    }
+
+    fun toggleStylePanel() {
+        _stylePanelExpanded.value = !_stylePanelExpanded.value
+    }
+
+    fun resetVisualStyle() {
+        _radiusScale.value = HeatmapFloorPlanView.DEFAULT_RADIUS_SCALE
+        _opacityPercent.value = DEFAULT_OPACITY_PERCENT
     }
 
     fun setManualMode(enabled: Boolean) {
@@ -260,5 +289,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         customFloorBitmaps.clear()
         defaultFloorBitmaps.clear()
+    }
+
+    companion object {
+        const val MIN_OPACITY_PERCENT = 15
+        const val MAX_OPACITY_PERCENT = 95
+        const val DEFAULT_OPACITY_PERCENT = 55
     }
 }

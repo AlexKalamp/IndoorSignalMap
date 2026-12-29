@@ -18,12 +18,17 @@
     <string name="btn_floor_plan">Floor Plan</string>
     <string name="btn_demo_points">Demo Points</string>
     <string name="btn_reset_zoom">Reset Zoom</string>
+    <string name="btn_style">Style</string>
     <string name="btn_undo">Undo</string>
     <string name="btn_clear">Clear</string>
-    <string name="btn_heatmap_on">Heatmap: ON</string>
-    <string name="btn_markers_on">Markers: ON</string>
+    <string name="btn_mode_idw">IDW Map</string>
+    <string name="btn_mode_radial">Radial</string>
+    <string name="btn_mode_markers">Markers</string>
     <string name="btn_export">Export CSV/JSON</string>
     <string name="checkbox_test_dbm">Test dBm:</string>
+    <string name="label_radius">Radius:</string>
+    <string name="label_opacity">Opacity:</string>
+    <string name="percent_format">%1$d%%</string>
 
     <string name="legend_excellent">-60..-40\nExcellent</string>
     <string name="legend_good">-80..-61\nGood</string>

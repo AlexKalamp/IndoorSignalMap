@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
 import gr.uni.kinites.indoorsignalmap.databinding.ActivityMainBinding
+import gr.uni.kinites.indoorsignalmap.ui.HeatmapRenderMode
 import gr.uni.kinites.indoorsignalmap.util.SignalAverager
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
 import gr.uni.kinites.indoorsignalmap.util.SignalReading
@@ -106,6 +107,7 @@ class MainActivity : AppCompatActivity() {
 
         setupFloorSpinner()
         setupSimulatorControls()
+        setupStyleControls()
         setupActionButtons()
         setupHeatmapInteractions()
         observeViewModel()
@@ -143,11 +145,48 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch {
-                    viewModel.useRadialHeatmap.collect { useRadial ->
-                        binding.heatmapView.useRadialHeatmap = useRadial
+                    viewModel.renderMode.collect { mode ->
+                        binding.heatmapView.renderMode = mode
                         binding.btnToggleMode.text = getString(
-                            if (useRadial) R.string.btn_heatmap_on else R.string.btn_markers_on
+                            when (mode) {
+                                HeatmapRenderMode.IDW -> R.string.btn_mode_idw
+                                HeatmapRenderMode.RADIAL -> R.string.btn_mode_radial
+                                HeatmapRenderMode.MARKERS -> R.string.btn_mode_markers
+                            }
                         )
+                        val heatmapEnabled = mode != HeatmapRenderMode.MARKERS
+                        binding.seekBarRadius.isEnabled = heatmapEnabled
+                        binding.seekBarOpacity.isEnabled = heatmapEnabled
+                        binding.layoutStyleControls.alpha = if (heatmapEnabled) 1.0f else 0.45f
+                    }
+                }
+                launch {
+                    viewModel.radiusScale.collect { scale ->
+                        binding.heatmapView.radiusScale = scale
+                        val percent = (scale * 100f).roundToInt()
+                        val targetProgress = (percent - 40).coerceIn(0, 180)
+                        if (binding.seekBarRadius.progress != targetProgress) {
+                            binding.seekBarRadius.progress = targetProgress
+                        }
+                        binding.tvRadiusValue.text = getString(R.string.percent_format, percent)
+                    }
+                }
+                launch {
+                    viewModel.opacityPercent.collect { percent ->
+                        val alpha = ((percent / 100f) * 255f).roundToInt()
+                        binding.heatmapView.heatmapAlpha = alpha
+                        val targetProgress =
+                            (percent - MainViewModel.MIN_OPACITY_PERCENT).coerceIn(0, 80)
+                        if (binding.seekBarOpacity.progress != targetProgress) {
+                            binding.seekBarOpacity.progress = targetProgress
+                        }
+                        binding.tvOpacityValue.text = getString(R.string.percent_format, percent)
+                    }
+                }
+                launch {
+                    viewModel.stylePanelExpanded.collect { expanded ->
+                        binding.layoutStyleControls.visibility =
+                            if (expanded) View.VISIBLE else View.GONE
                     }
                 }
                 launch {
@@ -219,6 +258,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupStyleControls() {
+        binding.btnStyleControls.setOnClickListener {
+            viewModel.toggleStylePanel()
+        }
+
+        // Radius progress 0..180 maps to 40%..220% (0.4x .. 2.2x)
+        binding.seekBarRadius.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    viewModel.setRadiusScale((40 + progress) / 100f)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        // Opacity progress 0..80 maps to 15%..95%
+        binding.seekBarOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    viewModel.setOpacityPercent(MainViewModel.MIN_OPACITY_PERCENT + progress)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+    }
+
     private fun setupHeatmapInteractions() {
         binding.heatmapView.onFloorTapListener = { normX, normY ->
             recordMeasurementAt(normX, normY)
@@ -275,7 +344,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnToggleMode.setOnClickListener {
-            viewModel.toggleHeatmapMode()
+            viewModel.cycleRenderMode()
         }
 
         binding.btnExport.setOnClickListener {
