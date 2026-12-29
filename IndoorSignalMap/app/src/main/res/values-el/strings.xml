@@ -76,6 +76,13 @@
     <string name="toast_sampling_complete">Μέσος όρος %1$d δειγμάτων: %2$d dBm (min %3$d, max %4$d)</string>
     <string name="toast_sampling_cancelled">Η δειγματοληψία ακυρώθηκε.</string>
 
+    <string name="analytics_empty">Δεν υπάρχουν ακόμη μετρήσεις σε αυτόν τον όροφο</string>
+    <string name="analytics_summary_format">Μ.Ο.: %1$d dBm • Max: %2$d • Min: %3$d</string>
+    <string name="analytics_score_format">Βαθμός %1$d%%</string>
+    <string name="analytics_breakdown_format">Ισχυρό %1$d%% • Μέτριο %2$d%% • Ασθενές %3$d%% • Νεκρό %4$d%%</string>
+    <string name="dialog_analytics_title">Στατιστικά Σήματος Ορόφου</string>
+    <string name="dialog_analytics_body">Μετρήσεις: %1$d\nΜέσος Όρος: %2$d dBm (%3$s)\nΙσχυρότερο: %4$d dBm\nΑσθενέστερο: %5$d dBm\nΒαθμός Κάλυψης: %6$d / 100\n\nΚατανομή Κάλυψης:\n• Ισχυρό (&gt;= -80 dBm): %7$d (%8$d%%)\n• Μέτριο (-90..-81 dBm): %9$d (%10$d%%)\n• Ασθενές (-115..-91 dBm): %11$d (%12$d%%)\n• Νεκρή Ζώνη (&lt; -115 dBm): %13$d (%14$d%%)</string>
+
     <string name="placeholder_signal_dbm">Ισχύς Σήματος: -- dBm</string>
     <string name="placeholder_signal_quality">Ποιότητα: --</string>
     <string name="placeholder_floor_points">Σημεία ορόφου: 0 • Tap στην κάτοψη για καταγραφή</string>

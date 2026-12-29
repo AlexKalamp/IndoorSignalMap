@@ -76,6 +76,13 @@
     <string name="toast_sampling_complete">Averaged %1$d samples: %2$d dBm (min %3$d, max %4$d)</string>
     <string name="toast_sampling_cancelled">Averaged sampling cancelled.</string>
 
+    <string name="analytics_empty">No measurements on this floor yet</string>
+    <string name="analytics_summary_format">Avg: %1$d dBm • Max: %2$d • Min: %3$d</string>
+    <string name="analytics_score_format">Score %1$d%%</string>
+    <string name="analytics_breakdown_format">Strong %1$d%% • Fair %2$d%% • Weak %3$d%% • Dead %4$d%%</string>
+    <string name="dialog_analytics_title">Floor Signal Analytics</string>
+    <string name="dialog_analytics_body">Samples: %1$d\nAverage: %2$d dBm (%3$s)\nStrongest: %4$d dBm\nWeakest: %5$d dBm\nCoverage Score: %6$d / 100\n\nCoverage Breakdown:\n• Strong (&gt;= -80 dBm): %7$d (%8$d%%)\n• Fair (-90..-81 dBm): %9$d (%10$d%%)\n• Weak (-115..-91 dBm): %11$d (%12$d%%)\n• Dead Zone (&lt; -115 dBm): %13$d (%14$d%%)</string>
+
     <string name="placeholder_signal_dbm">Signal Strength: -- dBm</string>
     <string name="placeholder_signal_quality">Quality: --</string>
     <string name="placeholder_floor_points">Floor points: 0 • Tap floor plan to record</string>

@@ -11,7 +11,9 @@ import gr.uni.kinites.indoorsignalmap.ui.HeatmapFloorPlanView
 import gr.uni.kinites.indoorsignalmap.ui.HeatmapRenderMode
 import gr.uni.kinites.indoorsignalmap.util.DefaultFloorPlanGenerator
 import gr.uni.kinites.indoorsignalmap.util.ExportResult
+import gr.uni.kinites.indoorsignalmap.util.FloorAnalyticsSummary
 import gr.uni.kinites.indoorsignalmap.util.FloorPlanBitmapLoader
+import gr.uni.kinites.indoorsignalmap.util.FloorSignalAnalytics
 import gr.uni.kinites.indoorsignalmap.util.SignalDataExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,6 +65,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pointsForCurrentFloor: StateFlow<List<SignalPointEntity>> = _currentFloorId
         .flatMapLatest { floorId -> dao.getPointsForFloor(floorId) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val floorAnalytics: StateFlow<FloorAnalyticsSummary> = pointsForCurrentFloor
+        .map { points -> FloorSignalAnalytics.compute(points) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            FloorSignalAnalytics.compute(emptyList())
+        )
 
     init {
         loadFloorPlan(0)

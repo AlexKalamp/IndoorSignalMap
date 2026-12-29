@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import gr.uni.kinites.indoorsignalmap.data.SignalPointEntity
 import gr.uni.kinites.indoorsignalmap.databinding.ActivityMainBinding
 import gr.uni.kinites.indoorsignalmap.ui.HeatmapRenderMode
+import gr.uni.kinites.indoorsignalmap.util.FloorAnalyticsSummary
 import gr.uni.kinites.indoorsignalmap.util.SignalAverager
 import gr.uni.kinites.indoorsignalmap.util.SignalColorMapper
 import gr.uni.kinites.indoorsignalmap.util.SignalReading
@@ -48,6 +50,10 @@ class MainActivity : AppCompatActivity() {
     private val indicatorDrawable = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setStroke(3, 0xFFFFFFFF.toInt())
+    }
+
+    private val analyticsDotDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
     }
 
     private val permissionsLauncher = registerForActivityResult(
@@ -97,6 +103,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.viewSignalIndicator.background = indicatorDrawable
+        binding.viewAnalyticsDot.background = analyticsDotDrawable
 
         signalReader = SignalStrengthReader(this)
         signalReader.onLiveSignalChanged = { reading ->
@@ -135,6 +142,11 @@ class MainActivity : AppCompatActivity() {
                         binding.heatmapView.setPoints(points)
                         binding.tvFloorPointsCount.text =
                             getString(R.string.floor_points_count_format, points.size)
+                    }
+                }
+                launch {
+                    viewModel.floorAnalytics.collect { summary ->
+                        updateFloorAnalyticsUI(summary)
                     }
                 }
                 launch {
@@ -350,6 +362,92 @@ class MainActivity : AppCompatActivity() {
         binding.btnExport.setOnClickListener {
             showExportDialog()
         }
+
+        binding.cardFloorAnalytics.setOnClickListener {
+            val summary = viewModel.floorAnalytics.value
+            if (!summary.isEmpty) {
+                showFloorAnalyticsDialog(summary)
+            }
+        }
+    }
+
+    private fun updateFloorAnalyticsUI(summary: FloorAnalyticsSummary) {
+        if (summary.isEmpty) {
+            analyticsDotDrawable.setColor(0xFF94A3B8.toInt())
+            binding.viewAnalyticsDot.invalidate()
+            binding.tvAnalyticsSummary.text = getString(R.string.analytics_empty)
+            binding.tvAnalyticsScore.visibility = View.GONE
+            binding.layoutCoverageBar.visibility = View.GONE
+            binding.tvAnalyticsBreakdown.visibility = View.GONE
+            return
+        }
+
+        val avg = summary.avgDbm ?: return
+        val max = summary.maxDbm ?: return
+        val min = summary.minDbm ?: return
+
+        analyticsDotDrawable.setColor(SignalColorMapper.getInterpolatedColor(avg, 255))
+        binding.viewAnalyticsDot.invalidate()
+
+        binding.tvAnalyticsSummary.text =
+            getString(R.string.analytics_summary_format, avg, max, min)
+        binding.tvAnalyticsScore.text =
+            getString(R.string.analytics_score_format, summary.coverageScore)
+        binding.tvAnalyticsScore.visibility = View.VISIBLE
+
+        setBarWeight(binding.barStrong, summary.strongCount.toFloat())
+        setBarWeight(binding.barFair, summary.fairCount.toFloat())
+        setBarWeight(binding.barWeak, summary.weakCount.toFloat())
+        setBarWeight(binding.barDead, summary.deadCount.toFloat())
+        binding.layoutCoverageBar.visibility = View.VISIBLE
+
+        binding.tvAnalyticsBreakdown.text = getString(
+            R.string.analytics_breakdown_format,
+            summary.strongPercent,
+            summary.fairPercent,
+            summary.weakPercent,
+            summary.deadPercent
+        )
+        binding.tvAnalyticsBreakdown.visibility = View.VISIBLE
+    }
+
+    private fun setBarWeight(view: View, weight: Float) {
+        val params = view.layoutParams as? LinearLayout.LayoutParams ?: return
+        if (params.weight != weight) {
+            params.weight = weight
+            view.layoutParams = params
+        }
+    }
+
+    private fun showFloorAnalyticsDialog(summary: FloorAnalyticsSummary) {
+        val avg = summary.avgDbm ?: return
+        val max = summary.maxDbm ?: return
+        val min = summary.minDbm ?: return
+        val avgQuality = SignalColorMapper.getQualityLabel(avg)
+
+        val body = getString(
+            R.string.dialog_analytics_body,
+            summary.sampleCount,
+            avg,
+            avgQuality,
+            max,
+            min,
+            summary.coverageScore,
+            summary.strongCount,
+            summary.strongPercent,
+            summary.fairCount,
+            summary.fairPercent,
+            summary.weakCount,
+            summary.weakPercent,
+            summary.deadCount,
+            summary.deadPercent
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_analytics_title)
+            .setMessage(body)
+            .setPositiveButton(R.string.dialog_ok, null)
+            .show()
     }
 
     private fun recordMeasurementAt(normX: Float, normY: Float) {
